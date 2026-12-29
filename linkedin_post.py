@@ -297,12 +297,24 @@ def send_email(service, subject: str, body: str) -> None:
 
 # ── Main ──────────────────────────────────────────────────────────────────────
 
+def issue_monday(run_date: date) -> date:
+    """First day the issue covers.
+
+    The workflow runs on Sunday so the drafts are ready Monday morning. A Sunday
+    run starts from the next day; any other day (a late or manual run) starts
+    from that day.
+    """
+    if run_date.weekday() == 6:  # Sunday
+        return run_date + timedelta(days=1)
+    return run_date
+
+
 def main() -> None:
     if not AIRTABLE_API_KEY:
         print("ERROR: AIRTABLE_API_KEY not set")
         sys.exit(1)
 
-    today    = date.today()
+    today    = issue_monday(date.today())
     end_date = today + timedelta(days=EVENT_WINDOW_DAYS)
 
     print(f"Fetching events from {today} to {end_date}...")

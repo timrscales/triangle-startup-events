@@ -37,7 +37,7 @@ GMAIL_TOKEN        = os.environ.get("GMAIL_TOKEN_FILE", "gmail_token.json")
 SENDER_EMAIL       = "tim@timscales.com"
 EMAIL_SUBJECT_TPL  = "Triangle Startup Events — Week of {date}"
 
-# How many days ahead to include events (from today / Monday send day)
+# How many days ahead to include events (from the Monday send day)
 EVENT_WINDOW_DAYS  = 9
 
 # ── Airtable helpers ──────────────────────────────────────────────────────────
@@ -419,12 +419,24 @@ def create_gmail_draft(
 
 # ── Main ──────────────────────────────────────────────────────────────────────
 
+def issue_monday(run_date: date) -> date:
+    """First day the issue covers.
+
+    The workflow runs on Sunday so the drafts are ready Monday morning. A Sunday
+    run starts from the next day; any other day (a late or manual run) starts
+    from that day.
+    """
+    if run_date.weekday() == 6:  # Sunday
+        return run_date + timedelta(days=1)
+    return run_date
+
+
 def main() -> None:
     if not AIRTABLE_API_KEY:
         print("ERROR: AIRTABLE_API_KEY not set")
         sys.exit(1)
 
-    today     = date.today()
+    today     = issue_monday(date.today())
     end_date  = today + timedelta(days=EVENT_WINDOW_DAYS)
     week_str  = today.strftime("%B %-d")
     subject   = EMAIL_SUBJECT_TPL.format(date=week_str)
